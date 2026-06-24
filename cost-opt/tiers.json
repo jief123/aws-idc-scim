@@ -1,0 +1,9 @@
+{
+  "_comment": "方案A 订阅层级与 IDC 组名映射；阈值/组名变动只改本文件",
+  "baseline_group": "aws-global-kiro-pro",
+  "tiers": {
+    "proplus": "aws-global-kiro-proplus",
+    "promax":  "aws-global-kiro-promax",
+    "power":   "aws-global-kiro-power"
+  }
+}

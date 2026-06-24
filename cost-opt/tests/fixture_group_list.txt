@@ -1,0 +1,7 @@
+共 5 个组:
+
+  kiro-pro-test [id: gid-pro]
+  kiro-proplus-test [id: gid-proplus]
+  kiro-promax-test [id: gid-promax]
+  kiro-power-test [id: gid-power]
+  unrelated-team [id: gid-unrelated]

@@ -309,20 +309,31 @@ def cmd_group_list_members(args):
 def cmd_group_add_member(args):
     client = get_client()
     try:
-        group = client.find_group_by_name(args.group)
-        if not group or not group.id:
-            raise ValueError(f"组不存在: {args.group}")
-        
-        user = client.find_user_by_username(args.user)
-        if not user or not user.id:
-            raise ValueError(f"用户不存在: {args.user}")
-        
-        client.add_group_members(group.id, [user.id])
-        print(f"✓ 添加 {args.user} [id: {user.id}] 到 {args.group}")
+        if args.by_id:
+            group_id = args.group
+            user_id = args.user
+            client.add_group_members(group_id, [user_id])
+            print(f"✓ 添加 {user_id} 到 {group_id}")
+        else:
+            group = client.find_group_by_name(args.group)
+            if not group or not group.id:
+                raise ValueError(f"组不存在: {args.group}")
+
+            user = client.find_user_by_username(args.user)
+            if not user or not user.id:
+                raise ValueError(f"用户不存在: {args.user}")
+
+            client.add_group_members(group.id, [user.id])
+            print(f"✓ 添加 {args.user} [id: {user.id}] 到 {args.group}")
         client.close()
         return 0
     except (SCIMClientError, ValueError) as e:
-        print(f"✗ {e}")
+        print(f"✗ {e}", file=sys.stderr)
+        client.close()
+        return 1
+    except Exception as e:
+        # 网络/TLS/超时等非 SCIM 业务异常：兜底成简洁错误行，避免整段 traceback 进日志
+        print(f"✗ {type(e).__name__}: {e}", file=sys.stderr)
         client.close()
         return 1
 
@@ -330,20 +341,31 @@ def cmd_group_add_member(args):
 def cmd_group_remove_member(args):
     client = get_client()
     try:
-        group = client.find_group_by_name(args.group)
-        if not group or not group.id:
-            raise ValueError(f"组不存在: {args.group}")
-        
-        user = client.find_user_by_username(args.user)
-        if not user or not user.id:
-            raise ValueError(f"用户不存在: {args.user}")
-        
-        client.remove_group_members(group.id, [user.id])
-        print(f"✓ 从 {args.group} 移除 {args.user}")
+        if args.by_id:
+            group_id = args.group
+            user_id = args.user
+            client.remove_group_members(group_id, [user_id])
+            print(f"✓ 从 {group_id} 移除 {user_id}")
+        else:
+            group = client.find_group_by_name(args.group)
+            if not group or not group.id:
+                raise ValueError(f"组不存在: {args.group}")
+
+            user = client.find_user_by_username(args.user)
+            if not user or not user.id:
+                raise ValueError(f"用户不存在: {args.user}")
+
+            client.remove_group_members(group.id, [user.id])
+            print(f"✓ 从 {args.group} 移除 {args.user}")
         client.close()
         return 0
     except (SCIMClientError, ValueError) as e:
-        print(f"✗ {e}")
+        print(f"✗ {e}", file=sys.stderr)
+        client.close()
+        return 1
+    except Exception as e:
+        # 网络/TLS/超时等非 SCIM 业务异常：兜底成简洁错误行，避免整段 traceback 进日志
+        print(f"✗ {type(e).__name__}: {e}", file=sys.stderr)
         client.close()
         return 1
 
@@ -676,13 +698,17 @@ def main():
     p.set_defaults(func=cmd_group_list_members)
     
     p = group_sub.add_parser('add-member', help='添加成员')
-    p.add_argument('group')
-    p.add_argument('user')
+    p.add_argument('group', help='默认: 组 displayName；--by-id 时: groupId')
+    p.add_argument('user', help='默认: userName；--by-id 时: userId')
+    p.add_argument('--by-id', action='store_true',
+                   help='将 group/user 解释为 groupId/userId，跳过名字查找')
     p.set_defaults(func=cmd_group_add_member)
-    
+
     p = group_sub.add_parser('remove-member', help='移除成员')
-    p.add_argument('group')
-    p.add_argument('user')
+    p.add_argument('group', help='默认: 组 displayName；--by-id 时: groupId')
+    p.add_argument('user', help='默认: userName；--by-id 时: userId')
+    p.add_argument('--by-id', action='store_true',
+                   help='将 group/user 解释为 groupId/userId，跳过名字查找')
     p.set_defaults(func=cmd_group_remove_member)
     
     p = group_sub.add_parser('sync', help='增量同步组（只添加成员）')

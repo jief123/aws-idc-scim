@@ -1,0 +1,7 @@
+# 运行产物（含真实用户数据，禁止入库）
+journals/
+snapshots/
+# 端到端示例测试的真实数据与日志（由 example_setup.py 现场生成）
+tests/example/
+# mock 测试沙箱
+tests/.work/

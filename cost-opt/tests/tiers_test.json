@@ -1,0 +1,8 @@
+{
+  "baseline_group": "kiro-pro-test",
+  "tiers": {
+    "proplus": "kiro-proplus-test",
+    "promax":  "kiro-promax-test",
+    "power":   "kiro-power-test"
+  }
+}
