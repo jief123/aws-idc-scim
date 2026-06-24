@@ -1,0 +1,9 @@
+userName,userId,group
+alice@example.com,uid-alice,kiro-pro-test
+alice@example.com,uid-alice,kiro-power-test
+bob@example.com,uid-bob,kiro-pro-test
+carol@example.com,uid-carol,kiro-promax-test
+dave@example.com,uid-dave,kiro-proplus-test
+eve@example.com,uid-eve,
+frank@example.com,uid-frank,
+grace-fail@example.com,uid-fail-grace,kiro-promax-test
