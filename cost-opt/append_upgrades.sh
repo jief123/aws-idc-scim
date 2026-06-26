@@ -58,6 +58,7 @@ awk -F, '
 
 plan_total=$(wc -l < "$plan_norm" | tr -d ' ')
 aco_log "plan 条目数=$plan_total"
+aco_set_total "$plan_total"
 
 while IFS=$'\t' read -r user_id level; do
     tier_row=$(awk -F'\t' -v L="$level" '$1==L {print; exit}' "$tier_map_file")

@@ -44,6 +44,8 @@ aco_init() {
     ACO_FLOW="$flow"
     ACO_TS="$(date -u +%Y%m%dT%H%M%SZ)"
     ACO_EXPORT_FAILED=0
+    ACO_TOTAL=0      # 预期操作总数（脚本用 aco_set_total 设置，用于进度 i/N）
+    ACO_DONE=0       # 已处理操作数
 
     local base="${ACO_OUT_DIR:-$ACO_LIB_DIR}"
     local jdir="$base/journals"
@@ -59,6 +61,9 @@ aco_init() {
     aco_log "flow=$ACO_FLOW ts=$ACO_TS"
     aco_log "journal=$ACO_JOURNAL"
 }
+
+# 设置预期操作总数（用于进度显示 i/N）
+aco_set_total() { ACO_TOTAL="${1:-0}"; }
 
 # ============ 全量快照（封装 group export，已内置 429/5xx 退避） ============
 aco_export() {
@@ -133,6 +138,21 @@ aco_journal() {
           exceptionRequestId: (if $exceptionRequestId=="" then null else $exceptionRequestId end),
           error: (if $error=="" then null else $error end)}' \
         >> "$ACO_JOURNAL"
+
+    # —— 逐条进度（stderr），让长循环可观测 ——
+    ACO_DONE=$(( ${ACO_DONE:-0} + 1 ))
+    local sym
+    case "$status" in
+        success) sym="OK  " ;;
+        skipped) sym="SKIP" ;;
+        failed)  sym="FAIL" ;;
+        *)       sym="??  " ;;
+    esac
+    local who="$uname"
+    [[ -z "$who" || "$who" == "<unknown>" ]] && who="$uid"
+    local pos
+    if [[ "${ACO_TOTAL:-0}" -gt 0 ]]; then pos="${ACO_DONE}/${ACO_TOTAL}"; else pos="${ACO_DONE}"; fi
+    echo "  [${pos}] ${sym} ${op} ${who} -> ${gname:-?}" >&2
 }
 
 # ============ 幂等跳过 ============

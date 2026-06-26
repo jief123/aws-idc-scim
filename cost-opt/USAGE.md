@@ -64,11 +64,23 @@ userId,level
 ```bash
 bash cost-opt/seed_baseline.sh
 ```
+纯 CLI 的核心命令（前后各 export 一次留底）：
+```bash
+python3 scim_cli.py group export -o before.csv          # 前：留底
+python3 scim_cli.py group add-member aws-global-kiro-pro <userName>   # 对每个用户执行
+python3 scim_cli.py group export -o after.csv           # 后：核对
+```
 
 ### 流程 1 · 每日加组（月初 ~ 月底前）
 按计划把用户**追加**到高级组。整月**只 add 不删**；已在目标组的自动 `skipped`。
 ```bash
 bash cost-opt/append_upgrades.sh path/to/plan.csv
+```
+纯 CLI 的核心命令（前后各 export 一次留底）：
+```bash
+python3 scim_cli.py group export -o before.csv          # 前：留底
+python3 scim_cli.py group add-member aws-global-kiro-power <userName>   # 把用户加到对应档位组
+python3 scim_cli.py group export -o after.csv           # 后：核对
 ```
 
 ### 流程 2 · 月底清空高级组
@@ -76,8 +88,16 @@ bash cost-opt/append_upgrades.sh path/to/plan.csv
 ```bash
 bash cost-opt/clear_high_tiers.sh
 ```
+纯 CLI 的核心命令（前后各 export 一次留底）：
+```bash
+python3 scim_cli.py group export -o before.csv          # 前：留底，也是成员名单来源
+python3 scim_cli.py group list-members aws-global-kiro-power            # 看某组当前成员
+python3 scim_cli.py group remove-member aws-global-kiro-power <userName>  # 对每个成员执行
+python3 scim_cli.py group export -o after.csv           # 后：核对（高级组应为空）
+```
 
-> 成员名单在运行时当场从 IDC `group export` 取，该 export 同时作为"清理前快照"留底。
+> 组名用 displayName 即可，CLI 会自动查 ID；批量脚本里想跳过查找可加 `--by-id` 用 groupId/userId。
+> **每个流程前后都要 export**：前置 export 既是输入（用户/成员清单）也是操作前留底，后置 export 用于核对和审计。脚本已自动做这两次 export，手工用 CLI 时记得自己补上。
 
 ## 5. 输出产物
 
@@ -199,3 +219,40 @@ done   # 期望全部为 0
 - `scim-config.json` 含访问令牌，务必在 `.gitignore` 中，切勿提交。
 - 本工具**不创建/删除/改属性**用户，只增删组成员关系；保底组只增不清。
 - 全量快照导出会遍历 IDC 全部用户（并发 8、重试 5），用户量大时单次流程耗时以分钟计属正常。
+
+## 12. 纯 CLI 操作（不依赖本目录脚本）
+
+这三个脚本的本质，就是循环调用下面几条 `scim_cli.py` 命令。如果你想手工执行、或自己写循环，用这一节即可。
+
+> 直接用 CLI 不会自动产出 journal、重试、全量快照、幂等跳过——这些得自己补。脚本把这些都包好了，能用脚本还是建议用脚本。
+
+### 12.1 两条通用准备命令
+
+**查 groupId**（`--by-id` 要用）：
+```bash
+python3 scim_cli.py group list
+# 每行输出：  <组名> [id: <groupId>]
+```
+
+**导出当前全量成员快照**（也是脚本里的 before/after 快照）：
+```bash
+python3 scim_cli.py group export -o snapshot.csv -w 8 -r 5
+# CSV 三列：userName,userId,group（一个成员关系一行；不属任何组则 group 为空）
+```
+
+### 12.2 真正改成员的两条命令
+
+| 动作 | 命令 |
+|------|------|
+| 加组 | `python3 scim_cli.py group add-member --by-id <groupId> <userId>` |
+| 移除 | `python3 scim_cli.py group remove-member --by-id <groupId> <userId>` |
+
+不加 `--by-id` 时，两个位置参数按**名字**解释（组 displayName + userName），CLI 会先做名字查找：
+```bash
+python3 scim_cli.py group add-member aws-global-kiro-pro alice@example.com
+```
+批量操作建议用 `--by-id`（省掉每次名字查找，和脚本一致）。
+
+### 12.3 按流程组合
+
+三个流程怎么把上面的命令串起来，见第 4 节每个流程下的「纯 CLI 的核心命令」(前后各 export 一次)。保底组(Pro)任何时候都**不**清空，全员月底回落到只剩 Pro 就是靠「只清高级组」。

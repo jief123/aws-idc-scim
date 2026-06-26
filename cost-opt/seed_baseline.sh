@@ -36,6 +36,7 @@ awk -F, -v BASELINE="$baseline_name" '
 total=$(wc -l < "$plan_file" | tr -d ' ')
 need=$(awk -F'\t' '$3=="OUT"' "$plan_file" | wc -l | tr -d ' ')
 aco_log "用户总数=${total}，需加 baseline=${need}"
+aco_set_total "$total"
 
 while IFS=$'\t' read -r user_id user_name state; do
     if [[ "$state" == "IN" ]]; then

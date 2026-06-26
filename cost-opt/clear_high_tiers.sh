@@ -17,6 +17,15 @@ aco_require_clean_before
 high_tier_count=$(jq '.tiers | length' "$ACO_TIERS_JSON")
 aco_log "高级组数量=$high_tier_count"
 
+# 预统计待清理成员总数（用于进度 i/N）
+clear_total=0
+while IFS= read -r _g; do
+    _c=$(awk -F, -v G="$_g" 'NR>1 && $3==G && $2!="" {n++} END{print n+0}' "$ACO_SNAPSHOT_BEFORE")
+    clear_total=$(( clear_total + _c ))
+done < <(jq -r '.tiers[]' "$ACO_TIERS_JSON")
+aco_set_total "$clear_total"
+aco_log "待清理成员总数=$clear_total"
+
 while IFS=$'\t' read -r lvl gname; do
     aco_log "处理 tier=$lvl group=$gname"
     gid=$(aco_resolve_group_id "$gname") || gid=""
